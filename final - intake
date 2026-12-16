@@ -1,0 +1,46 @@
+package org.firstinspires.ftc.teamcode.subsystems;
+
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+
+/**
+ * Intake + transfer: one motor ("intake_motor", Expansion Hub motor port 1)
+ * that pulls game pieces in and carries them up to the outtake.
+ */
+public class Intake {
+
+    // ---- Things to check on the real robot ----
+    // If "intake" pushes pieces OUT instead of pulling them in, change FORWARD to REVERSE.
+    public static DcMotorSimple.Direction DIRECTION = DcMotorSimple.Direction.REVERSE;
+    // Lower these if pieces get flung or jam; 1.0 = full power.
+    public static double INTAKE_POWER = 1.0;
+    public static double REVERSE_POWER = 0.6;
+
+    private DcMotor motor;
+
+    public void init(HardwareMap hwMap) {
+        motor = hwMap.get(DcMotor.class, "intake_motor");
+        motor.setDirection(DIRECTION);
+        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+    }
+
+    /** Pull pieces in and carry them to the outtake. */
+    public void intake() {
+        motor.setPower(INTAKE_POWER);
+    }
+
+    /** Spit pieces back out (clears jams). */
+    public void reverse() {
+        motor.setPower(-REVERSE_POWER);
+    }
+
+    public void stop() {
+        motor.setPower(0);
+    }
+
+    public double getPower() {
+        return motor.getPower();
+    }
+}
