@@ -1,0 +1,127 @@
+package org.firstinspires.ftc.teamcode.opmodes;
+
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
+import org.firstinspires.ftc.teamcode.subsystems.DriveTrain;
+import org.firstinspires.ftc.teamcode.subsystems.Intake;
+import org.firstinspires.ftc.teamcode.subsystems.Outtake;
+import org.firstinspires.ftc.teamcode.subsystems.PollenServo;
+
+/**
+ * Driver-controlled mode for the whole robot.
+ *
+ * Gamepad 1:
+ *   Left stick        drive forward/back and strafe left/right
+ *   Right stick X     turn
+ *   Right trigger     hold for slow mode (precise lining up)
+ *   Back              switch between field-centric and robot-centric driving
+ *   Options / Start   reset heading (point the robot away from you first)
+ *
+ *   Y                 tap: intake/transfer on, tap again: off
+ *   Left bumper       hold: run intake in reverse (clear a jam)
+ *   B                 hold: run the outtake
+ *   X                 hold: spin the pollen servo
+ */
+@TeleOp(name = "Drive TeleOp", group = "Competition")
+public class DriveTeleOp extends OpMode {
+
+    private static final double SLOW_MODE_SPEED = 0.4;
+
+    private final DriveTrain driveTrain = new DriveTrain();
+    private final Intake intake = new Intake();
+    private final Outtake outtake = new Outtake();
+    private final PollenServo pollenServo = new PollenServo();
+
+    private boolean fieldCentric = true;
+    private boolean intakeOn = false;
+
+    // Last loop's button states, so a tap toggles once instead of every loop.
+    private boolean lastBack = false;
+    private boolean lastY = false;
+
+    @Override
+    public void init() {
+        driveTrain.init(hardwareMap);
+        intake.init(hardwareMap);
+        outtake.init(hardwareMap);
+        pollenServo.init(hardwareMap);
+        telemetry.addLine("Ready. Point the robot away from you before pressing Start.");
+    }
+
+    @Override
+    public void start() {
+        driveTrain.resetHeading();
+    }
+
+    @Override
+    public void loop() {
+        // ---- Drivetrain ----
+        // Pushing a stick up gives a negative Y value, so flip it.
+        double forward = -gamepad1.left_stick_y;
+        double strafe = gamepad1.left_stick_x;
+        double rotate = gamepad1.right_stick_x;
+
+        driveTrain.setMaxSpeed(gamepad1.right_trigger > 0.5 ? SLOW_MODE_SPEED : 1.0);
+
+        if (gamepad1.back && !lastBack) {
+            fieldCentric = !fieldCentric;
+        }
+        lastBack = gamepad1.back;
+
+        if (gamepad1.options || gamepad1.start) {
+            driveTrain.resetHeading();
+        }
+
+        if (fieldCentric) {
+            driveTrain.driveFieldRelative(forward, strafe, rotate);
+        } else {
+            driveTrain.drive(forward, strafe, rotate);
+        }
+
+        // ---- Intake / transfer (Y toggles, left bumper reverses) ----
+        if (gamepad1.y && !lastY) {
+            intakeOn = !intakeOn;
+        }
+        lastY = gamepad1.y;
+
+        if (gamepad1.left_bumper) {
+            intake.reverse();
+        } else if (intakeOn) {
+            intake.intake();
+        } else {
+            intake.stop();
+        }
+
+        // ---- Outtake (hold B) ----
+        if (gamepad1.b) {
+            outtake.run();
+        } else {
+            outtake.stop();
+        }
+
+        // ---- Pollen servo (hold X) ----
+        if (gamepad1.x) {
+            pollenServo.spin();
+        } else {
+            pollenServo.stop();
+        }
+
+        // ---- Driver feedback ----
+        telemetry.addData("Mode", fieldCentric ? "Field-centric" : "Robot-centric");
+        telemetry.addData("Slow mode", gamepad1.right_trigger > 0.5);
+        telemetry.addData("Heading (deg)", "%.1f", driveTrain.getHeadingDegrees());
+        telemetry.addData("Intake", gamepad1.left_bumper ? "REVERSE" : (intakeOn ? "ON" : "off"));
+        telemetry.addData("Outtake", gamepad1.b ? "ON" : "off");
+        telemetry.addData("Pollen servo", gamepad1.x ? "SPINNING" : "off");
+        telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        driveTrain.stop();
+        intake.stop();
+        outtake.stop();
+        pollenServo.stop();
+    }
+}
